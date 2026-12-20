@@ -410,10 +410,21 @@ def build_headers_footers(section, book_title="تاريخ حياتي", first_in_
     add_field(p, "PAGE", "1", size=9, color=INK_SOFT)
 
 
+
+def content_sort_key(fname):
+    """ترتيب ملفات المحتوى: الأرقام ثمّ المجلّد ثمّ تسلسل المقاطع (a..z ثمّ aa..az ثمّ ba..)."""
+    m = re.match(r"12_t3_([a-z]+)\.md$", fname)
+    if m:
+        s = m.group(1)
+        v = (ord(s[0]) - 96) if len(s) == 1 else 26 * (ord(s[0]) - 96) + (ord(s[1]) - 96)
+        return "12_t3_%04d" % v
+    return fname
+
+
 # ---------------------------------------------------------------- content
 def load_blocks():
     """يقرأ كل الأجزاء بالترتيب ويدمج الفقرات المقطوعة على حدود الملفات."""
-    files = sorted(f for f in os.listdir(CONTENT_DIR) if f.endswith(".md"))
+    files = sorted((f for f in os.listdir(CONTENT_DIR) if f.endswith(".md")), key=content_sort_key)
     blocks = []          # (kind, text)
     for fname in files:
         with open(os.path.join(CONTENT_DIR, fname), encoding="utf-8") as fh:
@@ -922,7 +933,7 @@ def build():
     document.save(os.path.join(ROOT, "Casanova_Histoire_de_ma_vie_Tome_1_AR.docx"))
 
     words = 0
-    for f in sorted(os.listdir(CONTENT_DIR)):
+    for f in sorted(os.listdir(CONTENT_DIR), key=content_sort_key):
         if f.endswith(".md"):
             words += len(open(os.path.join(CONTENT_DIR, f), encoding="utf-8").read().split())
     print("saved:", OUT_PATH, "| footnotes:", len(fm.items), "| words:", words)
